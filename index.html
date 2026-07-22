@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030407" />
+  <meta name="description" content="Emoji Team：最能让想法落地的团队。35 个表情，35 种能力，一套让想法不沉底的机制。" />
+  <title>Emoji Team · 让想法落地</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23cbff37'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='34'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=Noto+Serif+SC:wght@600;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20260722b" />
+</head>
+<body class="is-preloading is-booting" data-message-backend="github-pages">
+  <a class="skip-link" href="#manifesto">跳过动画，进入正文</a>
+
+  <div class="loading-gate" id="loadingGate" role="dialog" aria-modal="true" aria-labelledby="loadingTitle" aria-describedby="loadingDescription">
+    <div class="loading-shell">
+      <div class="loading-topline">
+        <div class="loading-brand"><i aria-hidden="true">✦</i><b>EMOJI TEAM</b><span>35 / 35</span></div>
+        <p><span>BEICHEN YOUTH COLLECTIVE</span><b>EST. 2026</b></p>
+      </div>
+
+      <div class="loading-stage">
+        <div class="loading-intro-copy">
+          <p>IDEAS IN ORBIT · 想法正在靠近</p>
+          <h1 id="loadingTitle">让每一种不同，<br /><em>都进入同一片<br class="loading-mobile-break" />引力场。</em></h1>
+          <p id="loadingDescription">正在连接 35 个独特信号，校准星系、水面与每一次相遇。</p>
+        </div>
+
+        <div class="loading-console">
+          <div class="loading-ring" aria-hidden="true">
+            <svg viewBox="0 0 160 160">
+              <circle class="loading-ring-track" cx="80" cy="80" r="67"></circle>
+              <circle class="loading-ring-value" id="loadingRingValue" cx="80" cy="80" r="67"></circle>
+            </svg>
+            <div class="loading-count"><strong id="loadingPercent" aria-label="0%">0</strong><span>%</span></div>
+            <i></i>
+          </div>
+          <div class="loading-status" role="status" aria-live="polite">
+            <span>ASSEMBLING 35 SIGNALS</span>
+            <b id="loadingStep">INITIALIZING ORBIT</b>
+          </div>
+          <button class="loading-enter" id="loadingEnter" type="button" data-cursor-label="ENTER" disabled>
+            <span><small>THE GALAXY IS PREPARING</small><b>进入体验</b></span><i aria-hidden="true">↗</i>
+          </button>
+        </div>
+      </div>
+
+      <button class="loading-skip" id="loadingSkip" type="button" data-cursor-label="SKIP">
+        跳过载入动画 <span>ENTER DIRECTLY ↗</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="boot-sequence" id="bootSequence" aria-label="Emoji Team 启动画面">
+    <div class="boot-halo" aria-hidden="true"></div>
+    <div class="boot-lockup">
+      <p class="boot-kicker">A COLLECTIVE IN ORBIT</p>
+      <h1 class="boot-word" aria-label="Emoji Team">
+        <span style="--letter:0">E</span><span style="--letter:1">m</span><span style="--letter:2">o</span><span style="--letter:3">j</span><span style="--letter:4">i</span><span class="boot-space" style="--letter:5">&nbsp;</span><span style="--letter:6">T</span><span style="--letter:7">e</span><span style="--letter:8">a</span><span style="--letter:9">m</span>
+      </h1>
+      <div class="boot-progress" aria-hidden="true"><span></span></div>
+    </div>
+    <button class="boot-skip" id="bootSkip" type="button">跳过片头 <span>↗</span></button>
+  </div>
+
+  <div class="cursor-light" id="cursorLight" aria-hidden="true"><i></i></div>
+  <div class="site-cursor" id="siteCursor" aria-hidden="true">
+    <span class="site-cursor-ring"><i></i></span>
+    <span class="site-cursor-core"></span>
+    <b id="siteCursorLabel"></b>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#universe" aria-label="返回 Emoji Team 星系首页">
+      <span class="brand-orbit" aria-hidden="true"><i></i></span>
+      <span class="brand-copy"><b>EMOJI</b><small>TEAM / 35</small></span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <span class="nav-slider" id="navSlider" aria-hidden="true"></span>
+      <button class="nav-link is-active" type="button" data-scroll="universe" data-icon="✦"><span>01</span>星系</button>
+      <button class="nav-link" type="button" data-scroll="manifesto" data-icon="◉"><span>02</span>我们</button>
+      <button class="nav-link" type="button" data-scroll="members" data-icon="◌"><span>03</span>成员</button>
+      <button class="nav-link" type="button" data-scroll="connect" data-icon="↗"><span>04</span>连接</button>
+    </nav>
+
+    <button class="random-member" id="randomMemberButton" type="button" aria-label="随机认识一位成员">
+      <span>随机相遇</span><b id="randomEmoji">✦</b>
+    </button>
+  </header>
+
+  <div class="page-transition" id="pageTransition" aria-hidden="true">
+    <span class="page-transition-line"></span>
+    <div class="page-transition-orb"><i id="pageTransitionIcon">✦</i><b id="pageTransitionLabel">星系</b></div>
+  </div>
+
+  <main>
+    <section class="universe section-dark" id="universe" data-section="universe" aria-label="Emoji Team 互动星系">
+      <canvas class="space-canvas" id="spaceCanvas" aria-hidden="true"></canvas>
+      <div class="space-fallback" id="spaceFallback" aria-hidden="true"></div>
+      <div class="galaxy-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="universe-vignette" aria-hidden="true"></div>
+      <div class="emoji-universe" id="emojiUniverse" aria-label="35 位团队成员组成的 Emoji 星系"></div>
+      <div class="galaxy-core-label" id="galaxyCoreLabel" aria-hidden="true">
+        <span>EMOJI</span><b>TEAM</b><small>IDEAS IN ORBIT</small>
+      </div>
+
+      <div class="universe-copy">
+        <p class="universe-index"><span>35</span> UNIQUE SIGNALS / ONE SHARED GRAVITY</p>
+        <h2>让每一种<br /><em>不同</em>，都在场。</h2>
+        <p>移动鼠标，扰动这片星系。点击任意 Emoji，认识它背后的那个人。</p>
+      </div>
+
+      <div class="universe-actions">
+        <button class="start-button magnetic" type="button" data-scroll="manifesto">
+          <span class="button-glow" aria-hidden="true"></span>
+          <span class="button-copy"><small>ENTER OUR ORBIT</small>开始认识我们</span>
+          <b aria-hidden="true">↓</b>
+        </button>
+        <p><i></i> GALAXY ONLINE · 35 / 35</p>
+      </div>
+
+      <div class="universe-hint" aria-hidden="true">
+        <span>MOVE TO RIPPLE</span><i></i><span>CLICK TO MEET</span>
+      </div>
+    </section>
+
+    <section class="manifesto section-light" id="manifesto" data-section="manifesto">
+      <div class="section-number" aria-hidden="true">02 / WHO WE ARE</div>
+      <div class="manifesto-copy reveal">
+        <p class="eyebrow dark"><span></span> EMOJI TEAM · THE MANIFESTO</p>
+        <h2 class="impact-title">
+          <span>最能让</span>
+          <span class="impact-accent">想法落地</span>
+          <span>的团队</span>
+        </h2>
+        <p class="manifesto-lead">我们最大的不同，不是想法比别人多，而是搭了一套<strong>让想法不沉底</strong>的机制。</p>
+
+        <div class="mechanism-card">
+          <div class="mechanism-number"><b>5</b><span>人响应<br />即启动</span></div>
+          <div class="mechanism-line" aria-hidden="true"></div>
+          <div class="mechanism-number"><b>6</b><span>天之后<br />成品落地</span></div>
+          <p>一个念头从群里冒出来，只要 5 个人觉得“可以做”，它就不会死在聊天记录里。</p>
+        </div>
+
+        <blockquote>
+          <span>“</span>
+          不是我们厉害。<br />是我们不靠「下次再说」。
+        </blockquote>
+      </div>
+
+      <div class="emoji-wall-shell reveal" aria-label="自动流动的团队 Emoji 墙">
+        <div class="wall-aura" aria-hidden="true"></div>
+        <div class="wall-topline"><span>LIVE TEAM WALL</span><b>35 PEOPLE</b></div>
+        <div class="emoji-wall" id="emojiWall"></div>
+        <div class="wall-caption"><span>EVERY FACE</span><span>HAS A FORCE</span></div>
+      </div>
+
+      <div class="manifesto-marquee" aria-hidden="true">
+        <div><span>IDEA</span><i>✦</i><span>BREAKDOWN</span><i>✦</i><span>EXECUTION</span><i>✦</i><span>REVIEW</span><i>✦</i><span>DELIVERY</span><i>✦</i><span>IDEA</span><i>✦</i><span>BREAKDOWN</span><i>✦</i><span>EXECUTION</span><i>✦</i></div>
+      </div>
+    </section>
+
+    <section class="members section-light" id="members" data-section="members">
+      <div class="section-number" aria-hidden="true">03 / OUR CONSTELLATIONS</div>
+      <div class="members-heading reveal">
+        <div>
+          <p class="eyebrow"><span></span> 35 PEOPLE · 6 CONSTELLATIONS</p>
+          <h2>不同能力，<br /><em>同一轨道。</em></h2>
+        </div>
+        <p>35 位成员按主力能力进入六个星座。通过标签、箭头或滑动手动切换，点击 Emoji 即可查看个人介绍。</p>
+      </div>
+
+      <div class="category-tabs reveal" id="categoryTabs" role="tablist" aria-label="团队成员能力分类"></div>
+
+      <div class="constellation-shell reveal">
+        <button class="carousel-arrow prev" id="categoryPrev" type="button" aria-label="上一个能力分类">←</button>
+        <div class="constellation-viewport" id="constellationViewport">
+          <div class="constellation-track" id="constellationTrack"></div>
+        </div>
+        <button class="carousel-arrow next" id="categoryNext" type="button" aria-label="下一个能力分类">→</button>
+        <div class="carousel-progress" aria-hidden="true"><span id="carouselProgress"></span></div>
+      </div>
+
+      <div class="members-foot reveal">
+        <p><span>TIP</span> 每个人的能力不止一种，分类只代表此刻最鲜明的主力位。</p>
+        <button type="button" id="meetRandomBottom">随机点亮一位成员 <b>↗</b></button>
+      </div>
+    </section>
+
+    <section class="connect section-light" id="connect" data-section="connect">
+      <div class="section-number" aria-hidden="true">04 / CONNECT THE DOTS</div>
+      <div class="connect-heading reveal">
+        <p class="eyebrow dark"><span></span> WHAT WE GIVE · WHAT WE SEEK</p>
+        <h2>把你的一个念头，<br />接进我们的<strong>行动回路。</strong></h2>
+        <p>你不需要准备一份完整方案。一个模糊的问题、一句“要不要试试”，都可以成为起点。</p>
+      </div>
+
+      <div class="question-deck reveal" id="questionDeck" role="tablist" aria-label="了解 Emoji Team 的三个问题">
+        <button class="question-card question-offer is-active" type="button" role="tab" aria-selected="true" aria-controls="questionPanelOffer" data-question="offer">
+          <span>01 · WHAT WE OFFER</span><i>🧩</i><h3>我们能提供<br />什么？</h3><p>把混乱的问题，变成可执行、可看见的成果。</p><b>查看答案 ↘</b>
+        </button>
+        <button class="question-card question-seek" type="button" role="tab" aria-selected="false" aria-controls="questionPanelSeek" data-question="seek">
+          <span>02 · WHO WE SEEK</span><i>🔭</i><h3>我们想连接<br />什么？</h3><p>不同能力、不同节奏，以及任何有趣的念头。</p><b>查看答案 ↘</b>
+        </button>
+        <button class="question-card question-how" type="button" role="tab" aria-selected="false" aria-controls="questionPanelHow" data-question="how">
+          <span>03 · HOW TO CONNECT</span><i>🔗</i><h3>怎么连接<br />我们？</h3><p>从一句话开始，选择一个最舒服的入口。</p><b>查看答案 ↘</b>
+        </button>
+      </div>
+
+      <div class="question-detail-shell reveal">
+        <article class="question-panel offer-card is-active" id="questionPanelOffer" role="tabpanel" data-question-panel="offer">
+          <div class="question-panel-heading"><span>01</span><div><small>ANSWER / WHAT WE OFFER</small><h3>我们能提供什么？</h3></div></div>
+          <div class="offer-list">
+            <div><i>🔧</i><p><strong>把混乱选题拆成步骤</strong><span>从不知道怎么下手，到每一步都能执行。</span></p></div>
+            <div><i>🧩</i><p><strong>6 天做出可见原型</strong><span>网页、长图或 Demo，让想法真正站在你面前。</span></p></div>
+            <div><i>🔍</i><p><strong>给真实而具体的反馈</strong><span>两点认可 + 一个建议，不尬夸，也不空泛。</span></p></div>
+            <div><i>🪄</i><p><strong>带你走一遍 AI 工具</strong><span>从陌生到第一次独立完成，有人陪跑。</span></p></div>
+            <div><i>⚡</i><p><strong>开放脑暴与测试人手</strong><span>5 人响应制，也随时对有趣的外部想法开放。</span></p></div>
+          </div>
+        </article>
+
+        <article class="question-panel seek-card" id="questionPanelSeek" role="tabpanel" data-question-panel="seek" hidden>
+          <div class="question-panel-heading"><span>02</span><div><small>ANSWER / WHO WE SEEK</small><h3>我们想连接什么？</h3></div></div>
+          <div class="seek-answer-layout">
+            <div class="seek-orbit" aria-hidden="true"><i></i><i></i><i></i><b>YOU?</b></div>
+            <ul>
+              <li><span>01</span><p><strong>有视频制作经验的伙伴</strong>补上我们正在寻找的动态叙事能力。</p></li>
+              <li><span>02</span><p><strong>擅长视觉表达的人</strong>交换审美、设计方法与新的观看方式。</p></li>
+              <li><span>03</span><p><strong>节奏完全不同的团队</strong>慢工出细活或反馈跟进型，我们想听见不同方法。</p></li>
+              <li><span>04</span><p><strong>任何有趣的想法</strong>如果你有念头但缺人手，让它来这里找到轨道。</p></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="question-panel how-card" id="questionPanelHow" role="tabpanel" data-question-panel="how" hidden>
+          <div class="question-panel-heading"><span>03</span><div><small>ANSWER / HOW TO CONNECT</small><h3>怎么连接我们？</h3></div></div>
+          <div class="how-answer-grid">
+            <div><span>最快</span><i>⚡</i><p>群内直接联系<strong>迷榖 · sodafylynn</strong></p></div>
+            <a href="https://kcn384mwautd.feishu.cn/wiki/EWwewUhRgi2cz5kbCCjc6eIdnTe?from=from_copylink" target="_blank" rel="noopener noreferrer"><span>最轻</span><i>📝</i><p>在协作文档任意位置<strong>留下一句话 ↗</strong></p></a>
+            <button type="button" id="focusMessage"><span>最直接</span><i>💬</i><p>在网站留言板<strong>留下你的想法 ↓</strong></p></button>
+          </div>
+        </article>
+      </div>
+
+        <article class="connect-card process-card workflow-demo-card reveal" id="workflowDemo">
+          <div class="card-head"><span>04</span><p>FROM ZERO TO DONE</p><b>想法如何从 0 走到完成？</b></div>
+          <div class="workflow-demo">
+            <div class="workflow-stage" data-flow-theme="0">
+              <div class="workflow-background workflow-theme-0 is-visible" aria-hidden="true"></div>
+              <div class="workflow-background workflow-theme-1" aria-hidden="true"></div>
+              <div class="workflow-stage-grid" aria-hidden="true"></div>
+              <div class="workflow-camera-ui" aria-hidden="true"><span id="workflowCameraLabel">CAM 00 · WIDE</span><i></i><i></i><i></i><i></i></div>
+              <p class="workflow-counter" id="workflowCounter">STEP 00 / 05</p>
+              <div class="workflow-main-shot">
+                <div class="workflow-emoji" id="workflowEmoji">💡</div>
+                <div class="workflow-copy" id="workflowCopy">
+                  <small>DAY 0 · SIGNAL</small>
+                  <h3>一个念头，先被看见</h3>
+                  <p>想法不需要完整。先把它放到桌面上，让伙伴可以回应、补充和质疑。</p>
+                </div>
+                <div class="workflow-output" id="workflowOutput"><span>OUTPUT</span><b>一条可被回应的想法</b></div>
+              </div>
+              <div class="workflow-horizontal" aria-label="从想法到完成的六步流程">
+                <div class="workflow-line" aria-hidden="true"><span id="workflowProgress"></span></div>
+                <div class="workflow-step-list" id="workflowStepList">
+                  <button class="is-active" type="button" data-flow-step="0" aria-current="step"><span>00</span><i>💡</i><b>想法出现</b></button>
+                  <button type="button" data-flow-step="1"><span>01</span><i>✋</i><b>5 人响应</b></button>
+                  <button type="button" data-flow-step="2"><span>02</span><i>🔧</i><b>当天拆解</b></button>
+                  <button type="button" data-flow-step="3"><span>03</span><i>⚡</i><b>并行执行</b></button>
+                  <button type="button" data-flow-step="4"><span>04</span><i>🔍</i><b>复盘优化</b></button>
+                  <button type="button" data-flow-step="5"><span>05</span><i>🚀</i><b>完成交付</b></button>
+                </div>
+              </div>
+              <div class="workflow-control-row">
+                <button class="workflow-play" id="workflowPlay" type="button"><span>▶</span> 播放完整流程</button>
+                <p>默认静止。点击任意节点切换场景，或主动播放一次完整过程。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      <div class="agreements reveal">
+        <div class="agreements-title"><span>OUR AGREEMENTS</span><h3>让协作不内耗的<br />三条约定。</h3></div>
+        <div class="agreement"><b>01</b><strong>对事不对人</strong><p>直接说问题，也给出具体理由；禁止推诿。</p></div>
+        <div class="agreement"><b>02</b><strong>勇敢表达</strong><p>允许第一版不完美，但“都可以”不算发言。</p></div>
+        <div class="agreement"><b>03</b><strong>变化提前告知</strong><p>计划一旦改变，给伙伴留下准备与讨论时间。</p></div>
+      </div>
+
+      <div class="contact-zone reveal">
+        <canvas class="contact-water-canvas" id="contactWaterCanvas" aria-hidden="true"></canvas>
+        <div class="contact-copy">
+          <p class="eyebrow"><span></span> READY TO COLLABORATE</p>
+          <h2 class="contact-display">We've got a<br />great feeling<br />about this.</h2>
+          <h3>怎么连接我们？</h3>
+          <p>35 个不同的信号在这里继续环绕。选择一个 Emoji，留下你的那一句。</p>
+        </div>
+
+        <div class="contact-galaxy" id="contactGalaxy" aria-label="由 35 个团队 Emoji 组成的留言星系">
+          <div class="contact-nebula" aria-hidden="true"></div>
+          <div class="contact-galaxy-core" aria-hidden="true"><span>💬</span><b>MESSAGE</b><small>LEAVE A SIGNAL</small></div>
+          <div class="message-orbit message-orbit-one" data-message-ring="0"></div>
+          <div class="message-orbit message-orbit-two" data-message-ring="1"></div>
+          <div class="message-orbit message-orbit-three" data-message-ring="2"></div>
+          <div class="message-orbit message-orbit-four" data-message-ring="3"></div>
+        </div>
+
+        <div class="contact-message-column">
+          <div class="message-panel" id="messagePanel">
+            <div class="message-panel-head">
+              <div><span>LIVE SIGNAL</span><h3>把想法发进星系</h3></div>
+              <b id="selectedMessageEmoji">💫</b>
+            </div>
+            <div class="message-panel-meta" aria-hidden="true"><span>PRIVATE / 01</span><i></i><span>35 SIGNALS ONLINE</span></div>
+            <div class="message-channel" aria-label="留言通过私密通道投递">
+              <i aria-hidden="true"></i>
+              <div><b>PRIVATE MESSAGE CHANNEL</b><span>只投递到团队邮箱，不会出现在公开页面</span></div>
+            </div>
+            <form id="messageForm" name="emoji-team-message" method="POST" novalidate>
+              <input type="hidden" name="form-name" value="emoji-team-message" />
+              <input type="hidden" id="messageEmojiField" name="emoji" value="💫" />
+              <p hidden><label>请不要填写此字段 <input name="bot-field" /></label></p>
+              <div class="field-row">
+                <label><span>怎么称呼你 <i>选填</i></span><input id="messageName" name="name" type="text" maxlength="24" placeholder="一位未来合作者" autocomplete="name" /></label>
+                <label><span>联系方式 <i>必填</i></span><input id="messageContact" name="contact" type="text" maxlength="80" placeholder="微信 / 邮箱 / 手机号" autocomplete="email" required /></label>
+              </div>
+              <label class="message-field"><span>你的想法 <i>必填</i></span><textarea id="messageText" name="message" rows="4" maxlength="300" placeholder="哪怕只是一个还没想清楚的念头……" required></textarea><small><b id="messageCharCount">0</b> / 300</small></label>
+              <div class="form-foot">
+                <p>留言会私密投递至 253***@qq.com，前端不保存也不公开展示。</p>
+                <div class="form-actions">
+                  <button class="form-submit" id="messageSubmit" type="submit">发送信号 <span>↗</span></button>
+                </div>
+              </div>
+              <p class="form-status" id="messageStatus" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <section class="signal-examples" aria-labelledby="signalExamplesTitle">
+            <div class="signal-examples-head">
+              <span>FIELD NOTES / 02</span>
+              <h3 id="signalExamplesTitle">两条来自同频者的留言示例</h3>
+              <p>它们不需要提交，只是北辰青年想要一起做事的样子。</p>
+            </div>
+            <article class="signal-example">
+              <span>01</span>
+              <blockquote>“不想只把社团当成一张履历表。想和一群人，把还不完整的念头做成真正能被人使用的东西。”</blockquote>
+              <small>一位想先动手的北辰青年</small>
+            </article>
+            <article class="signal-example">
+              <span>02</span>
+              <blockquote>“我可以先来试，也愿意把踩过的坑讲清楚。下一次有人要出发时，路就不必从零开始。”</blockquote>
+              <small>一位愿意把经验交给伙伴的北辰青年</small>
+            </article>
+          </section>
+        </div>
+      </div>
+
+      <div class="closing-line reveal">
+        <p>我们不是最会说的一组，</p>
+        <h3><span class="closing-lead">但可能是最让你想说</span><br /><mark>“要不我们一起做点什么”</mark><span class="closing-tail">的一组。</span></h3>
+        <span>EMOJI TEAM · 2026</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="#universe">EMOJI TEAM <span>↗</span></a>
+    <p>35 个不同表达 · 一套让想法不沉底的机制</p>
+    <button type="button" data-scroll="universe">BACK TO ORBIT ↑</button>
+  </footer>
+
+  <div class="hero-profile-layer" id="heroProfileLayer" hidden>
+    <div class="hero-profile-backdrop" id="heroProfileBackdrop" aria-hidden="true"></div>
+    <article class="hero-profile-card" id="heroProfileCard" role="dialog" aria-modal="true" aria-labelledby="heroProfileName" aria-describedby="heroProfileIntro" tabindex="-1">
+      <button class="hero-profile-close" id="heroProfileClose" type="button" aria-label="关闭成员介绍">×</button>
+      <div class="hero-profile-emoji" id="heroProfileEmoji" aria-hidden="true"></div>
+      <p class="hero-profile-tag" id="heroProfileTag"></p>
+      <h3 id="heroProfileName"></h3>
+      <p class="hero-profile-role" id="heroProfileRole"></p>
+      <p class="hero-profile-intro" id="heroProfileIntro"></p>
+      <p class="hero-profile-collaboration" id="heroProfileCollaboration"></p>
+    </article>
+  </div>
+
+  <dialog class="member-dialog" id="memberDialog">
+    <div class="member-dialog-card">
+      <div class="dialog-noise" aria-hidden="true"></div>
+      <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭成员介绍">×</button>
+      <div class="dialog-visual">
+        <div class="dialog-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="dialog-emoji" id="dialogEmoji"></div>
+        <span id="dialogConstellation">CONSTELLATION</span>
+      </div>
+      <div class="dialog-content">
+        <p class="dialog-index" id="dialogIndex"></p>
+        <h3 id="dialogName"></h3>
+        <div class="dialog-section"><span>我能为小组带来什么</span><p id="dialogSkill"></p></div>
+        <div class="dialog-section"><span>我期待的协作方式</span><p id="dialogCollaboration"></p></div>
+        <div class="dialog-actions">
+          <a id="dialogLink" href="#" target="_blank" rel="noopener noreferrer">成员补充资料 ↗</a>
+          <button type="button" id="dialogNext">遇见下一位 <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./hero-water.js?v=20260722b"></script>
+  <script src="./script.js?v=20260722b"></script>
+</body>
+</html>
