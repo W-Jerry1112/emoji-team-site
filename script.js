@@ -1299,6 +1299,23 @@ function showQuestion(key) {
 }
 questionCards.forEach(card => card.addEventListener('click', () => showQuestion(card.dataset.question)));
 
+/* Recruitment orbit: switch the three proof layers without leaving the page. */
+const recruitmentTabs = [...document.querySelectorAll('[data-recruitment-tab]')];
+const recruitmentPanels = [...document.querySelectorAll('[data-recruitment-panel]')];
+function showRecruitmentPanel(key) {
+  recruitmentTabs.forEach(tab => {
+    const active = tab.dataset.recruitmentTab === key;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  recruitmentPanels.forEach(panel => {
+    const active = panel.dataset.recruitmentPanel === key;
+    panel.hidden = !active;
+    panel.classList.toggle('is-active', active);
+  });
+}
+recruitmentTabs.forEach(tab => tab.addEventListener('click', () => showRecruitmentPanel(tab.dataset.recruitmentTab)));
+
 /* A manual-first workflow demo. Playback starts only after the user asks for it. */
 const workflowSteps = [
   { emoji: '💡', meta: 'DAY 0 · SIGNAL', title: '一个念头，先被看见', description: '想法不需要完整。先把它放到桌面上，让伙伴可以回应、补充和质疑。', output: '一条可被回应的想法', camera: { x: '66%', y: '22%', scale: 1, panX: '0px', panY: '0px', label: 'CAM 00 · WIDE' } },
@@ -1408,6 +1425,7 @@ const sectionTransitionMeta = {
   universe: { icon: '✦', label: '进入星系' },
   manifesto: { icon: '◉', label: '认识我们' },
   members: { icon: '◌', label: '遇见成员' },
+  recruitment: { icon: '✹', label: '加入轨道' },
   connect: { icon: '↗', label: '建立连接' }
 };
 let pageScrollFrame = null;
@@ -1514,6 +1532,11 @@ const localizedInkTargets = [...document.querySelectorAll([
   '.impact-title',
   '.manifesto blockquote',
   '.members-heading h2',
+  '.recruitment-hero h2',
+  '.recruitment-panel-intro h3',
+  '.recruitment-proof-copy h3',
+  '.recruitment-apply h3',
+  '.recruitment-quote blockquote',
   '.connect-heading h2',
   '.contact-copy .contact-display',
   '.closing-line h3'
