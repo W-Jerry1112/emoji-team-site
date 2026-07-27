@@ -2184,6 +2184,33 @@ document.getElementById('focusMessage').addEventListener('click', () => {
 
   if (!programExperience || !programScroll || !programPage) return;
 
+  const programImagePreloads = new Map();
+
+  function preloadProgramImage(src, priority = 'auto') {
+    if (!src) return null;
+    const existing = programImagePreloads.get(src);
+    if (existing) {
+      if (priority === 'high') existing.fetchPriority = 'high';
+      return existing;
+    }
+    const image = new Image();
+    image.decoding = 'async';
+    image.fetchPriority = priority;
+    image.src = src;
+    programImagePreloads.set(src, image);
+    return image;
+  }
+
+  function preloadProgramStory(story) {
+    if (!story) return;
+    preloadProgramImage(story.hero, 'high');
+    story.gallery.forEach((image, index) => preloadProgramImage(image.src, index === 0 ? 'high' : 'low'));
+  }
+
+  function preloadAllProgramStories() {
+    programOrder.forEach(key => preloadProgramStory(programStories[key]));
+  }
+
   function programHashKey() {
     const match = window.location.hash.match(/^#program\/([a-z-]+)$/);
     return match && programStories[match[1]] ? match[1] : null;
@@ -2205,6 +2232,7 @@ document.getElementById('focusMessage').addEventListener('click', () => {
   function renderProgramStory(key) {
     const story = programStories[key];
     if (!story) return;
+    preloadProgramStory(story);
     currentProgramKey = key;
     const currentIndex = programOrder.indexOf(key);
     const previousKey = programOrder[(currentIndex - 1 + programOrder.length) % programOrder.length];
@@ -2219,6 +2247,8 @@ document.getElementById('focusMessage').addEventListener('click', () => {
     programHeadline.textContent = story.headline;
     programLead.textContent = story.lead;
     programTags.innerHTML = story.tags.map(tag => `<span>${tag}</span>`).join('');
+    programHeroImage.decoding = 'async';
+    programHeroImage.fetchPriority = 'high';
     programHeroImage.src = story.hero;
     programHeroImage.alt = story.heroAlt;
     programImageSource.textContent = story.imageSource;
@@ -2238,7 +2268,7 @@ document.getElementById('focusMessage').addEventListener('click', () => {
     `).join('');
     programGallery.innerHTML = story.gallery.map((image, index) => `
       <figure>
-        <img src="${image.src}" alt="${image.alt}" loading="${index ? 'lazy' : 'eager'}" />
+        <img src="${image.src}" alt="${image.alt}" loading="eager" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}" />
         <figcaption><b>${image.title}</b><span>${image.meta}</span></figcaption>
       </figure>
     `).join('');
@@ -2407,9 +2437,24 @@ document.getElementById('focusMessage').addEventListener('click', () => {
     });
   }
 
-  programTriggers.forEach(trigger => trigger.addEventListener('click', () => {
-    openProgramStory(trigger.dataset.programRoute, { trigger, historyMode: 'push' });
-  }));
+  programTriggers.forEach(trigger => {
+    const preload = () => preloadProgramStory(programStories[trigger.dataset.programRoute]);
+    trigger.addEventListener('pointerenter', preload, { once: true, passive: true });
+    trigger.addEventListener('focus', preload, { once: true });
+    trigger.addEventListener('click', () => {
+      preload();
+      openProgramStory(trigger.dataset.programRoute, { trigger, historyMode: 'push' });
+    });
+  });
+  const programTriggerRail = document.querySelector('.studio-programs');
+  if (programTriggerRail && 'IntersectionObserver' in window) {
+    const programPreloadObserver = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      preloadAllProgramStories();
+      programPreloadObserver.disconnect();
+    }, { rootMargin: '600px 0px', threshold: 0 });
+    programPreloadObserver.observe(programTriggerRail);
+  }
   programClose.addEventListener('click', requestProgramClose);
   programPrevious.addEventListener('click', () => switchProgramStory(programPrevious.dataset.programSwitch));
   programNext.addEventListener('click', () => switchProgramStory(programNext.dataset.programSwitch));
