@@ -308,7 +308,8 @@ members.forEach((member, index) => {
 });
 
 const galaxyCoreLabel = document.getElementById('galaxyCoreLabel');
-const heroGalaxyMetrics = { width: 1, height: 1 };
+const universeSection = document.getElementById('universe');
+const heroGalaxyMetrics = { width: 1, height: 1, offsetTop: 0 };
 const heroWaveSamples = new Array(orbitData.length).fill(0);
 const HERO_WAVE_OMEGA = Math.PI * 2 / 8;
 const HERO_WAVE_NUMBER = -.5;
@@ -319,6 +320,7 @@ let heroCoreWaveSample = 0;
 function measureHeroGalaxy() {
   heroGalaxyMetrics.width = Math.max(1, emojiUniverse.clientWidth);
   heroGalaxyMetrics.height = Math.max(1, emojiUniverse.clientHeight);
+  heroGalaxyMetrics.offsetTop = universeSection.offsetTop;
   heroStaticRendered = false;
 }
 measureHeroGalaxy();
@@ -349,10 +351,10 @@ function updateEmojiGalaxy(time) {
   const breathingScale = prefersReducedMotion ? 1 : 1 + Math.sin(motionTime * Math.PI * 2 / 10) * .02;
   const breathingY = prefersReducedMotion ? 0 : Math.sin(motionTime * Math.PI * 2 / 7) * 3;
   emojiUniverse.style.transform = `translate3d(-50%,-50%,0) translate3d(0,${breathingY.toFixed(3)}px,0) scale(${breathingScale.toFixed(5)})`;
-  const universeSection = document.getElementById('universe');
   const galaxyCenterX = window.innerWidth * (mobile ? .58 : .60);
-  const galaxyCenterY = universeSection.offsetTop - window.scrollY + window.innerHeight * (mobile ? .43 : .49);
-  const coreWaterHeight = heroWater?.sample(galaxyCenterX / window.innerWidth, 1 - galaxyCenterY / window.innerHeight) || 0;
+  const galaxyCenterY = heroGalaxyMetrics.offsetTop - window.scrollY + window.innerHeight * (mobile ? .43 : .49);
+  const canSampleHeroWater = Boolean(heroWater?.readbackEnabled && heroWater?.readbackAvailable);
+  const coreWaterHeight = canSampleHeroWater ? heroWater.sample(galaxyCenterX / window.innerWidth, 1 - galaxyCenterY / window.innerHeight) : 0;
   const coreTarget = prefersReducedMotion ? 0 : clamp(coreWaterHeight * 44, -4.5, 4.5);
   heroCoreWaveSample = lerp(heroCoreWaveSample, coreTarget, waveResponse);
   const coreWaveY = prefersReducedMotion ? 0 : heroCoreWaveSample + Math.sin(motionTime * HERO_WAVE_OMEGA) * .8;
@@ -377,10 +379,10 @@ function updateEmojiGalaxy(time) {
     const baseOffsetY = (y - 50) * .01 * heroGalaxyMetrics.height;
     const sampleX = clamp((galaxyCenterX + offsetX) / window.innerWidth, 0, 1);
     const sampleY = clamp(1 - (galaxyCenterY + baseOffsetY) / window.innerHeight, 0, 1);
-    const sampledHeight = heroWater?.sample(sampleX, sampleY) || 0;
+    const sampledHeight = canSampleHeroWater ? heroWater.sample(sampleX, sampleY) : 0;
     const radialResponse = .42 + orbit.amplitude / 12 * .58;
     const fallbackWave = orbit.amplitude * Math.sin(primaryPhase) + orbit.amplitude * .4 * Math.sin(theta + HERO_WAVE_OMEGA * .5 * motionTime + Math.PI / 3);
-    const targetWaveY = prefersReducedMotion ? 0 : heroWater ? clamp(sampledHeight * 72 * radialResponse, -7.5, 7.5) : fallbackWave * .62;
+    const targetWaveY = prefersReducedMotion ? 0 : canSampleHeroWater ? clamp(sampledHeight * 72 * radialResponse, -7.5, 7.5) : fallbackWave * .62;
     const waveY = lerp(heroWaveSamples[index], targetWaveY, waveResponse);
     const phaseOpacity = prefersReducedMotion ? 1 : clamp(.94 + .05 * Math.sin(primaryPhase * .42), .9, 1);
     const offsetY = baseOffsetY + waveY;
@@ -533,9 +535,17 @@ let contactWaterCamera = null;
 let contactWaterMaterial = null;
 let contactWater = null;
 
-// Keep enough raster detail for crisp splats while avoiding a 2x/3x DPR redraw on retina screens.
-const heroPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.1 : 1.5);
-const contactPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1 : 1.25);
+// The scene is intentionally soft and atmospheric. Use a small adaptive
+// resolution drop on retina/mobile/ultra-wide screens to keep scrolling and
+// pointer feedback responsive while preserving the same visual composition.
+const ambientPixelRatio = () => {
+  const deviceRatio = window.devicePixelRatio || 1;
+  if (window.innerWidth < 700) return Math.min(deviceRatio, .9);
+  if (deviceRatio > 1.15 || window.innerWidth > 1600) return Math.min(deviceRatio, .85);
+  return Math.min(deviceRatio, 1);
+};
+const heroPixelRatio = ambientPixelRatio;
+const contactPixelRatio = ambientPixelRatio;
 
 function createSoftGlowTexture(THREE) {
   const canvas = document.createElement('canvas');
@@ -573,7 +583,7 @@ function initThreeSpace() {
     galaxyGroup.position.x = 4.05;
     threeScene.add(galaxyGroup);
 
-    const starCount = window.innerWidth < 700 ? 700 : 1300;
+    const starCount = window.innerWidth < 700 ? 480 : 900;
     const starPositions = new Float32Array(starCount * 3);
     const starSizes = new Float32Array(starCount);
     for (let i = 0; i < starCount; i += 1) {
@@ -597,7 +607,7 @@ function initThreeSpace() {
     });
     threeScene.add(new THREE.Points(starGeometry, starMaterial));
 
-    const splatCount = window.innerWidth < 700 ? 1200 : 2200;
+    const splatCount = window.innerWidth < 700 ? 900 : 1600;
     const positions = new Float32Array(splatCount * 3);
     const colors = new Float32Array(splatCount * 3);
     const sizes = new Float32Array(splatCount);
@@ -619,14 +629,14 @@ function initThreeSpace() {
     }
     const splatGeometry = new THREE.BufferGeometry();
     splatGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    splatGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    splatGeometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
     splatGeometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     const splatMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: { uPixelRatio: { value: threeRenderer.getPixelRatio() } },
-      vertexShader: `attribute float aSize; attribute vec3 color; varying vec3 vColor; uniform float uPixelRatio; void main(){ vColor=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize*uPixelRatio*(82.0/-mv.z); gl_Position=projectionMatrix*mv; }`,
+      vertexShader: `attribute float aSize; attribute vec3 aColor; varying vec3 vColor; uniform float uPixelRatio; void main(){ vColor=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize*uPixelRatio*(82.0/-mv.z); gl_Position=projectionMatrix*mv; }`,
       fragmentShader: `varying vec3 vColor; void main(){ vec2 p=gl_PointCoord-0.5; float d=dot(p,p); if(d>.25) discard; float gaussian=exp(-13.0*d); gl_FragColor=vec4(vColor,gaussian*.26); }`
     });
     const splats = new THREE.Points(splatGeometry, splatMaterial);
@@ -642,15 +652,17 @@ function initThreeSpace() {
     if (window.HeroWaterRipple) {
       heroWater = new window.HeroWaterRipple(threeRenderer, THREE, {
         reducedMotion: prefersReducedMotion,
-        waveWidth: window.innerWidth < 700 ? 128 : 208,
-        fluidWidth: window.innerWidth < 700 ? 128 : 224,
+        readback: false,
+        sceneScale: .82,
+        waveWidth: window.innerWidth < 700 ? 112 : 176,
+        fluidWidth: window.innerWidth < 700 ? 112 : 192,
         strength: .205,
         fluidStrength: .028,
         fluidForce: 36,
         fluidViscosity: .9985,
         pressureIterations: 2,
         damping: .982,
-        readbackInterval: 72
+        readbackInterval: 140
       });
     }
 
@@ -719,15 +731,17 @@ function initContactWater() {
     contactWaterScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), contactWaterMaterial));
     contactWater = new window.HeroWaterRipple(contactWaterRenderer, THREE, {
       reducedMotion: prefersReducedMotion,
-      waveWidth: window.innerWidth < 700 ? 112 : 168,
-      fluidWidth: window.innerWidth < 700 ? 112 : 192,
+      readback: false,
+      sceneScale: .8,
+      waveWidth: window.innerWidth < 700 ? 96 : 144,
+      fluidWidth: window.innerWidth < 700 ? 96 : 160,
       strength: .205,
       fluidStrength: .024,
       fluidForce: 32,
       fluidViscosity: .998,
       pressureIterations: 2,
       damping: .982,
-      readbackInterval: 82
+      readbackInterval: 160
     });
     resizeContactWater();
     if ('ResizeObserver' in window) new ResizeObserver(resizeContactWater).observe(contactWaterZone);
@@ -781,9 +795,12 @@ let experienceFrame = null;
 let lastExperienceFrame = null;
 let heroAnimationSeconds = 0;
 let contactStaticRendered = false;
+const experienceFrameInterval = () => (
+  window.devicePixelRatio > 1.15 || window.innerWidth > 1600 ? 28 : 15.5
+);
 
 function experienceNeedsFrame() {
-  if (!pageIsVisible) return false;
+  if (!pageIsVisible || document.body.classList.contains('program-is-open')) return false;
   if (prefersReducedMotion) {
     return (universeInView && !heroStaticRendered) || (contactGalaxyInView && !contactStaticRendered);
   }
@@ -811,8 +828,9 @@ function experienceLoop(time) {
     lastExperienceFrame = null;
     return;
   }
-  // A 120/144 Hz panel does not need to render this deliberately slow scene above ~60 FPS.
-  if (!prefersReducedMotion && lastExperienceFrame !== null && time - lastExperienceFrame < 15.5) {
+  // Keep the cursor and native scrolling at full refresh while the slow ambient
+  // WebGL layer adapts to expensive high-DPI or ultra-wide frame buffers.
+  if (!prefersReducedMotion && lastExperienceFrame !== null && time - lastExperienceFrame < experienceFrameInterval()) {
     scheduleExperienceLoop();
     return;
   }
@@ -855,6 +873,7 @@ const siteCursorLabel = document.getElementById('siteCursorLabel');
 const cursorPosition = { x: -100, y: -100, targetX: -100, targetY: -100 };
 let siteCursorVisible = false;
 let siteCursorFrame = null;
+let cursorSurfaceFrame = null;
 let cursorClickTimer = null;
 
 function cursorLabelFor(element) {
@@ -872,7 +891,11 @@ function cursorLabelFor(element) {
 function updateCursorState(element) {
   const label = cursorLabelFor(element);
   const overRipple = Boolean(element?.closest?.('#universe,.contact-zone'));
-  const onLight = Boolean(element?.closest?.('.member-dialog,.loading-gate,.section-light,.section-sand,.manifesto,.site-header.scrolled:not(.on-dark)'));
+  const onProgramDarkSurface = Boolean(element?.closest?.('.program-gallery,.program-hero-media'));
+  const onLight = Boolean(
+    !onProgramDarkSurface
+    && element?.closest?.('.member-dialog,.loading-gate,.program-experience,.section-light,.section-sand,.manifesto,.site-header.scrolled:not(.on-dark)')
+  );
   siteCursorLabel.textContent = label;
   siteCursor.classList.toggle('is-interactive', Boolean(label));
   siteCursor.classList.toggle('is-ripple', overRipple && !label);
@@ -893,6 +916,20 @@ function renderSiteCursor() {
 
 function scheduleSiteCursor() {
   if (siteCursorFrame === null) siteCursorFrame = window.requestAnimationFrame(renderSiteCursor);
+}
+
+function refreshCursorSurface() {
+  cursorSurfaceFrame = null;
+  if (!siteCursorVisible || document.hidden) return;
+  const x = clamp(cursorPosition.targetX, 0, Math.max(0, window.innerWidth - 1));
+  const y = clamp(cursorPosition.targetY, 0, Math.max(0, window.innerHeight - 1));
+  updateCursorState(document.elementFromPoint(x, y));
+}
+
+function scheduleCursorSurfaceRefresh() {
+  if (cursorSurfaceFrame === null) {
+    cursorSurfaceFrame = window.requestAnimationFrame(refreshCursorSurface);
+  }
 }
 
 if (finePointer) {
@@ -926,6 +963,8 @@ if (finePointer) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && siteCursorVisible) scheduleSiteCursor();
   });
+  document.addEventListener('scroll', scheduleCursorSurfaceRefresh, { passive: true, capture: true });
+  window.addEventListener('resize', scheduleCursorSurfaceRefresh, { passive: true });
 }
 
 /* Pointer movement injects real disturbances into both WebGL water fields; no click is required. */
@@ -991,6 +1030,10 @@ function injectClickWave(system, u, v) {
 
 if (finePointer) {
   window.addEventListener('pointermove', event => {
+    if (document.body.classList.contains('program-is-open')) {
+      clearRippleEffects();
+      return;
+    }
     lastRipplePointer.x = event.clientX;
     lastRipplePointer.y = event.clientY;
     const zone = event.target.closest?.('#universe, .contact-zone') || rippleZoneAt(event.clientX, event.clientY);
@@ -1019,6 +1062,7 @@ if (finePointer) {
 
 window.addEventListener('pointerdown', event => {
   if (event.button !== 0) return;
+  if (document.body.classList.contains('program-is-open')) return;
   const zone = event.target.closest?.('#universe, .contact-zone') || rippleZoneAt(event.clientX, event.clientY);
   if (!zone) return;
   positionCursorLight(event.clientX, event.clientY);
@@ -1115,6 +1159,13 @@ function updateContactGalaxy(time) {
   const waveDelta = lastContactWaveTime ? clamp(time - lastContactWaveTime, 0, .05) : 1 / 60;
   const waveResponse = prefersReducedMotion ? 1 : 1 - Math.exp(-waveDelta * 3.2);
   lastContactWaveTime = time;
+  const zoneWidth = Math.max(1, contactWaterZone?.clientWidth || window.innerWidth);
+  const zoneHeight = Math.max(1, contactWaterZone?.clientHeight || window.innerHeight);
+  const galaxyLeft = contactGalaxy.offsetLeft;
+  const galaxyTop = contactGalaxy.offsetTop;
+  const galaxyWidth = contactGalaxy.clientWidth;
+  const galaxyHeight = contactGalaxy.clientHeight;
+  const canSampleContactWater = Boolean(contactWater?.readbackEnabled && contactWater?.readbackAvailable);
   contactGalaxy.style.setProperty('--contact-tilt-x', `${pointer.y * -3.8}deg`);
   contactGalaxy.style.setProperty('--contact-tilt-y', `${pointer.x * 4.5}deg`);
   contactOrbitData.forEach((orbit, index) => {
@@ -1123,11 +1174,11 @@ function updateContactGalaxy(time) {
     const x = 50 + Math.cos(angle) * orbit.radiusX + pointer.x * (1.2 + depth * .7);
     const y = 50 + Math.sin(angle) * orbit.radiusY + pointer.y * (1 + depth * .45);
     const scale = .76 + (depth + 1) * .16;
-    const zoneWidth = Math.max(1, contactWaterZone?.clientWidth || window.innerWidth);
-    const zoneHeight = Math.max(1, contactWaterZone?.clientHeight || window.innerHeight);
-    const sampleX = clamp((contactGalaxy.offsetLeft + x * .01 * contactGalaxy.clientWidth) / zoneWidth, 0, 1);
-    const sampleY = clamp(1 - (contactGalaxy.offsetTop + y * .01 * contactGalaxy.clientHeight) / zoneHeight, 0, 1);
-    const targetWave = prefersReducedMotion ? 0 : clamp((contactWater?.sample(sampleX, sampleY) || 0) * 68, -8, 8);
+    const sampleX = clamp((galaxyLeft + x * .01 * galaxyWidth) / zoneWidth, 0, 1);
+    const sampleY = clamp(1 - (galaxyTop + y * .01 * galaxyHeight) / zoneHeight, 0, 1);
+    const fallbackWave = Math.sin(angle * 1.45 + time * .9 + index * .11) * (1.25 + orbit.radiusY * .035);
+    const sampledWave = canSampleContactWater ? contactWater.sample(sampleX, sampleY) * 68 : fallbackWave;
+    const targetWave = prefersReducedMotion ? 0 : clamp(sampledWave, -8, 8);
     contactWaveSamples[index] = lerp(contactWaveSamples[index], targetWave, waveResponse);
     const node = contactGalaxyNodes[index];
     node.style.left = `${x}%`;
@@ -1486,10 +1537,12 @@ function playPageTransition(targetId) {
 
 document.querySelectorAll('[data-scroll]').forEach(control => {
   control.addEventListener('click', event => {
-    const target = document.getElementById(event.currentTarget.dataset.scroll);
+    const targetId = event.currentTarget.dataset.scroll;
+    if (targetId === 'connect') showRecruitmentPanel('connect');
+    const target = document.getElementById(targetId);
     if (event.currentTarget.classList.contains('nav-link')) setActiveNavigation(target?.id);
     playPageTransition(target?.id);
-    slideToSection(target);
+    requestAnimationFrame(() => slideToSection(target));
   });
 });
 window.addEventListener('wheel', cancelPageScroll, { passive: true });
@@ -1714,6 +1767,10 @@ async function submitNetlifyMessage(payload) {
 
 messageForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (MESSAGE_BACKEND === 'github-pages') {
+    setMessageStatus('公开站点的留言功能正在配置中；当前不会收集、上传或保存你填写的信息。');
+    return;
+  }
   clearMessageErrors();
   const nameInput = document.getElementById('messageName');
   const contactInput = document.getElementById('messageContact');
@@ -1729,23 +1786,25 @@ messageForm.addEventListener('submit', async event => {
     return;
   }
 
-  if (MESSAGE_BACKEND === 'github-pages') {
-    setMessageStatus('网站已上线，私密留言邮箱通道正在配置中。请稍后再来投递你的想法。');
-    return;
-  }
-
   setMessageBusy(true);
   setMessageStatus('正在通过私密通道投递……');
   try {
     const payload = { name, contact, message, emoji: activeMessageEmoji };
-    if (MESSAGE_BACKEND === 'netlify') await submitNetlifyMessage(payload);
+    if (MESSAGE_BACKEND === 'local') {
+      const localMessages = JSON.parse(localStorage.getItem('emoji-team-local-messages') || '[]');
+      localMessages.unshift({ ...payload, createdAt: new Date().toISOString() });
+      localStorage.setItem('emoji-team-local-messages', JSON.stringify(localMessages.slice(0, 50)));
+      await Promise.resolve();
+    } else if (MESSAGE_BACKEND === 'netlify') await submitNetlifyMessage(payload);
     else await submitNodeMessage(payload);
     messageForm.reset();
     setMessageEmoji(activeMessageEmoji);
     messageCharCount.textContent = '0';
-    setMessageStatus(MESSAGE_BACKEND === 'netlify'
-      ? '已私密投递，团队会通过邮箱收到这条留言。'
-      : '已发送至团队邮箱。页面没有保存或公开你的留言。');
+    setMessageStatus(MESSAGE_BACKEND === 'local'
+      ? '已保存在这台设备的浏览器中，仅用于本地演示。'
+      : MESSAGE_BACKEND === 'netlify'
+        ? '已私密投递，团队会通过邮箱收到这条留言。'
+        : '已发送至团队邮箱。页面没有保存或公开你的留言。');
     messagePanel.classList.add('is-success');
     window.setTimeout(() => messagePanel.classList.remove('is-success'), 900);
   } catch (error) {
@@ -1761,3 +1820,652 @@ document.getElementById('focusMessage').addEventListener('click', () => {
   requestAnimationFrame(() => messagePanel.classList.add('is-pulsing'));
   window.setTimeout(() => document.getElementById('messageName').focus({ preventScroll: true }), prefersReducedMotion ? 0 : 700);
 });
+
+/* =========================================================
+   Local editorial motion for the recruitment chapter.
+   Intentionally dependency-free: works by opening index.html.
+   ========================================================= */
+(() => {
+  const studioPoster = document.getElementById('beichenKineticPoster');
+  const studioPosterWater = studioPoster?.querySelector('.kinetic-water');
+  const studioBeliefRail = document.querySelector('.studio-belief-rail');
+  const studioRecruitment = document.querySelector('.studio-recruitment');
+  const principleCards = [...document.querySelectorAll('[data-principle-card]')];
+  const proofRails = [...document.querySelectorAll('[data-drag-scroll]')];
+  let studioScrollRaf = 0;
+
+  if (studioPoster && !prefersReducedMotion) {
+    const resetPoster = () => {
+      studioPoster.style.setProperty('--poster-x', '0px');
+      studioPoster.style.setProperty('--poster-y', '0px');
+      studioPoster.style.setProperty('--poster-rx', '0deg');
+      studioPoster.style.setProperty('--poster-ry', '0deg');
+      studioPoster.style.setProperty('--water-x', '50%');
+      studioPoster.style.setProperty('--water-y', '50%');
+    };
+    studioPoster.addEventListener('pointermove', event => {
+      const rect = studioPoster.getBoundingClientRect();
+      const nx = clamp((event.clientX - rect.left) / rect.width, 0, 1) - .5;
+      const ny = clamp((event.clientY - rect.top) / rect.height, 0, 1) - .5;
+      studioPoster.style.setProperty('--poster-x', `${nx * 34}px`);
+      studioPoster.style.setProperty('--poster-y', `${ny * 28}px`);
+      studioPoster.style.setProperty('--poster-rx', `${ny * -4.5}deg`);
+      studioPoster.style.setProperty('--poster-ry', `${nx * 5.5}deg`);
+      studioPoster.style.setProperty('--water-x', `${(nx + .5) * 100}%`);
+      studioPoster.style.setProperty('--water-y', `${(ny + .5) * 100}%`);
+    }, { passive: true });
+    studioPoster.addEventListener('pointerdown', event => {
+      if (!studioPosterWater || event.button !== 0) return;
+      const rect = studioPoster.getBoundingClientRect();
+      const burst = document.createElement('i');
+      burst.className = 'kinetic-water-burst';
+      burst.style.left = `${event.clientX - rect.left}px`;
+      burst.style.top = `${event.clientY - rect.top}px`;
+      studioPosterWater.appendChild(burst);
+      burst.addEventListener('animationend', () => burst.remove(), { once: true });
+    });
+    studioPoster.addEventListener('pointerleave', resetPoster);
+  }
+
+  if (principleCards.length) {
+    const principleFocusObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => entry.target.classList.toggle('is-focused', entry.isIntersecting && entry.intersectionRatio > .56));
+    }, { threshold: [.2, .56, .82], rootMargin: '-8% 0px -12%' });
+    principleCards.forEach(card => principleFocusObserver.observe(card));
+  }
+
+  const studioMotionTargets = [studioPoster, studioBeliefRail].filter(Boolean);
+  if (studioMotionTargets.length) {
+    const studioMotionObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => entry.target.classList.toggle('is-motion-paused', !entry.isIntersecting));
+    }, { rootMargin: '140px 0px', threshold: 0 });
+    studioMotionTargets.forEach(target => studioMotionObserver.observe(target));
+  }
+
+  proofRails.forEach(rail => {
+    let isDown = false;
+    let startX = 0;
+    let startScroll = 0;
+    let moved = false;
+    rail.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      isDown = true;
+      moved = false;
+      startX = event.clientX;
+      startScroll = rail.scrollLeft;
+      rail.classList.add('is-dragging');
+      rail.setPointerCapture?.(event.pointerId);
+    });
+    rail.addEventListener('pointermove', event => {
+      if (!isDown) return;
+      const delta = event.clientX - startX;
+      if (Math.abs(delta) > 4) moved = true;
+      rail.scrollLeft = startScroll - delta * 1.08;
+      if (moved) event.preventDefault();
+    });
+    const finishDrag = event => {
+      if (!isDown) return;
+      isDown = false;
+      rail.classList.remove('is-dragging');
+      try { rail.releasePointerCapture?.(event.pointerId); } catch (_) {}
+    };
+    rail.addEventListener('pointerup', finishDrag);
+    rail.addEventListener('pointercancel', finishDrag);
+    rail.addEventListener('dragstart', event => event.preventDefault());
+    rail.addEventListener('click', event => {
+      if (moved) {
+        event.preventDefault();
+        event.stopPropagation();
+        moved = false;
+      }
+    }, true);
+  });
+
+  function updateStudioScrollMotion() {
+    studioScrollRaf = 0;
+    if (!studioRecruitment) return;
+    const viewportH = Math.max(window.innerHeight, 1);
+
+    if (!prefersReducedMotion && window.innerWidth > 1180) {
+      principleCards.forEach((card, index) => {
+        const rect = card.getBoundingClientRect();
+        const centerDelta = (rect.top + rect.height * .5 - viewportH * .5) / viewportH;
+        const shift = clamp(centerDelta * -46, -34, 34) + index * 2;
+        card.style.setProperty('--principle-shift', `${shift}px`);
+      });
+    }
+  }
+
+  const requestStudioUpdate = () => {
+    if (!studioScrollRaf) studioScrollRaf = requestAnimationFrame(updateStudioScrollMotion);
+  };
+  window.addEventListener('scroll', requestStudioUpdate, { passive: true });
+  window.addEventListener('resize', requestStudioUpdate, { passive: true });
+  requestStudioUpdate();
+})();
+
+/* =========================================================
+   Program story routes.
+   The five pills in the recruitment chapter open immersive,
+   keyboard-accessible local pages with public-source context.
+   ========================================================= */
+(() => {
+  const programOrder = ['yes-go', 'human-lab', 'human-gathering', 'campus-co-create', 'more-happening'];
+  const programStories = {
+    'yes-go': {
+      index: '01',
+      title: 'YES GO 行动',
+      english: 'LIFE DIRECTION EXPEDITION',
+      eyebrow: 'PROGRAM 01 · YES GO',
+      accent: '#c8ff00',
+      accentSoft: '#eaffaa',
+      headline: '把人生方向，从“想一想”带到“亲自经历”。',
+      lead: '北辰青年公开页面把 YES GO 描述为一段由真实体验、深度连接和持续实践推动的成长行动：先打破固化认知，再在更长时间里探索可能，最终把答案交还给行动中的自己。',
+      tags: ['认识自己', '真实体验', '深度连接', '长期探索'],
+      hero: './assets/programs/yes-go-hero.jpg',
+      heroAlt: '北辰青年 YES GO 行动参与者在现场相拥',
+      imageSource: 'BEICHEN YOUTH · PUBLIC ARCHIVE',
+      metrics: [
+        { value: '100', label: '人成长行动营', note: '官网公开页面使用的项目定位。' },
+        { value: '5', label: '类新体验', note: '生命、职业、演讲、艺术与创意等体验主题。' },
+        { value: '3', label: '阶段成长路径', note: '从打破、探索，到长期重塑与实践。' }
+      ],
+      sectionTitle: '它不是一堂只需要坐着听的课，<br />而是一段由经历推动的成长路径。',
+      sectionLead: '公开介绍强调“打破空间限制、创造深度链接”。比起获得一套标准答案，更重要的是在不同现场里观察自己、回应他人，并用一次次选择确认真正关心的方向。',
+      moments: [
+        { title: '打破：重新认识自己', text: '通过生命、职业、表达、艺术与创意相关的新体验，撬动习惯性的判断，让“我以为的自己”接受真实场景的检验。' },
+        { title: '探索：让可能持续发生', text: '把短期体验延伸为更长时间的实践，在尝试、复盘和新的关系中，逐渐分辨什么只是好奇，什么值得长期投入。' },
+        { title: '连接：让不同经验相遇', text: '参与者来自不同高校、行业与人生阶段。连接不是为了交换标签，而是借他人的视角扩大自己能够看见的世界。' },
+        { title: '重塑：把目标放进现实', text: '当阶段性的方向开始清晰，真正的改变仍要靠项目、作品和持续行动完成。资源只负责托举，选择依然属于自己。' }
+      ],
+      gallery: [
+        { src: './assets/programs/yes-go-hero.jpg', alt: 'YES GO 行动现场中的拥抱与连接', title: '深度连接不是口号', meta: 'YES GO / CONNECTION' },
+        { src: './assets/programs/yes-go-steps.jpg', alt: 'YES GO 行动公开页面展示的三阶段成长路径', title: '打破 · 探索 · 重塑', meta: 'PUBLIC FRAMEWORK' },
+        { src: './assets/programs/campus-workshop.jpg', alt: '青年围坐交流和共同讨论', title: '答案在对话与实践里变清楚', meta: 'FIELD DIALOGUE' }
+      ],
+      sourceNote: '本页依据北辰青年 YES GO 公开官网整理。页面中的项目结构与数字是官网展示的阶段性口径，不代表 2026 年 7 月的实时招生、费用或运营状态；图片来自北辰青年公开官网，仅用于本地项目介绍演示。',
+      sourceUrl: 'https://mp.yes-go.cn/yesgo/',
+      sourceLabel: '查看 YES GO 公开介绍'
+    },
+    'human-lab': {
+      index: '02',
+      title: '有趣人类实验室',
+      english: 'INTEREST-BEING LAB',
+      eyebrow: 'PROGRAM 02 · HUMAN LAB',
+      accent: '#71d5ff',
+      accentSoft: '#c8edff',
+      headline: '把年轻人的好奇，变成一次可以共同参与的社会实验。',
+      lead: '有趣人类实验室以线上社交媒体为入口，围绕阅读、自律、社交、视野与能力成长等议题发起青年社群行动。它最有生命力的地方，是把一个带点疯狂的提问，设计成很多普通人都能加入的真实体验。',
+      tags: ['青年议题', '线上实验', '共同参与', '创意行动'],
+      hero: './assets/programs/more-emotion.jpg',
+      heroAlt: '北辰青年合作案例中的情绪体验馆霓虹现场',
+      imageSource: 'INTEREST-BEING LAB · PUBLIC IMAGE',
+      metrics: [
+        { value: '300+', label: '阶段性实验', note: '北辰青年官网展示的两年阶段性数据。' },
+        { value: '50万+', label: '累计参与', note: '官网公开页面中的阶段性参与口径。' },
+        { value: '1000万+', label: '文案阅读', note: '官网公开页面中的阶段性传播口径。' }
+      ],
+      sectionTitle: '一个好实验，先让人产生“我也想加入”的冲动，<br />再把这股冲动变成彼此可见的行动。',
+      sectionLead: '实验主题可以很轻，也可以触及孤独、职业、睡眠、关系与告别。共同点是参与门槛足够清晰，过程足够有趣，最终还能留下一段可分享、可回应的公共记忆。',
+      moments: [
+        { title: '从一个具体问题开始', text: '“能不能用声音温暖陌生人？”“能不能交换一次专业或职业？”具体的问题比宏大口号更容易召集真实回应。' },
+        { title: '把参与设计成体验', text: '任务卡、声音收集、线上配对、限时挑战与共同创作，让参与者不只是阅读内容，而是成为故事本身。' },
+        { title: '让陌生人产生连接', text: '实验常常把原本不会相遇的人放进同一套规则，让交流有起点，也让差异不再只是屏幕上的标签。' },
+        { title: '把结果重新交给公众', text: '语音、文字、纪念物、行动记录和共同作品被整理出来，成为下一轮讨论的入口，也让一次活动拥有更长的回声。' }
+      ],
+      gallery: [
+        { src: './assets/programs/more-emotion.jpg', alt: '关注情绪议题的沉浸式体验空间', title: '让难以表达的情绪被看见', meta: 'EMOTION EXPERIENCE' },
+        { src: './assets/programs/lab-action.jpg', alt: '青年行动中的夜间纸袋装置', title: '把想法变成可触摸的线索', meta: 'ACTION OBJECT' },
+        { src: './assets/programs/lab-community.jpg', alt: '青年社群线下分享现场', title: '让参与者成为现场的一部分', meta: 'COMMUNITY FIELD' }
+      ],
+      sourceNote: '本页依据北辰青年“有趣人类行动”公开官网整理。300+、50 万+与 1000 万+为官网页面展示的两年阶段性数据，不应视为 2026 年 7 月的实时累计值；图片来自其公开官网，仅用于本地介绍演示。',
+      sourceUrl: 'https://www.yes-go.cn/action/',
+      sourceLabel: '查看有趣人类行动公开资料'
+    },
+    'human-gathering': {
+      index: '03',
+      title: '有趣人类大会',
+      english: 'YOUTH GATHERING',
+      eyebrow: 'PROGRAM 03 · GATHERING',
+      accent: '#ff93c9',
+      accentSoft: '#ffd0e7',
+      headline: '让青年人站上舞台，也让不同城市、行业与文化在同一现场相遇。',
+      lead: '北辰青年官网介绍，有趣人类大会在 2019 年由北辰青年与空体共同发起，围绕青年成长议题组织主论坛、创意市集、青年分享计划和多种现场体验。它不是只有嘉宾在说的会议，而是一座可以逛、可以问、可以表达的青年文化现场。',
+      tags: ['主论坛', '创意市集', '青年表达', '城市连接'],
+      hero: './assets/programs/gathering-hero.jpg',
+      heroAlt: '北辰青年公开官网中的有趣人类大会会场',
+      imageSource: 'YOUTH GATHERING · PUBLIC IMAGE',
+      metrics: [
+        { value: '2019', label: '公开发起年份', note: '北辰青年官网介绍的首届发起时间。' },
+        { value: '14×14', label: '行业与青年分享', note: '公开介绍中的分论坛结构：14 个行业、14 位青年。' },
+        { value: '2 DAYS', label: '多元现场', note: '论坛、市集、分享与青年体验在同一场域交织。' }
+      ],
+      sectionTitle: '真正有活力的大会，不只提供观点，<br />还允许每个人带着自己的问题穿行其中。',
+      sectionLead: '主论坛提供更大的时代视野，创意市集让不同青年文化项目彼此碰撞，分论坛把舞台交给真实的年轻表达，多种体验模块则让参会者从“观看”进入“参与”。',
+      moments: [
+        { title: '主论坛：把青年放进时代现场', text: '让不同领域的行动者面对面分享，也展示当下中国青年的真实状态、思考力与行动力。' },
+        { title: '创意市集：让项目彼此勾连', text: '社会创新、旅行、文创、公益、美食与手作等多种青年文化项目在现场发生连接，观众也能直接互动。' },
+        { title: '青年分享：把舞台交给本人', text: '公开介绍中的青年分享计划以短时间、真表达为原则，不追求煽情技巧，而是让经验本身站到聚光灯下。' },
+        { title: '鲜潮体验：让气氛真正流动', text: '辩论、音乐、好奇指南与多种参与式模块，为严肃议题留出更轻盈、更年轻的进入方式。' }
+      ],
+      gallery: [
+        { src: './assets/programs/gathering-hero.jpg', alt: '有趣人类大会大型会场与舞台', title: '让有趣的灵魂，终将相遇', meta: 'MAIN GATHERING' },
+        { src: './assets/programs/gathering-forum.jpg', alt: '大会主论坛舞台分享现场', title: '观点被听见，也被回应', meta: 'MAIN FORUM' },
+        { src: './assets/programs/gathering-share.jpg', alt: '青年讲者在舞台上分享', title: '把舞台留给真实表达', meta: 'YOUTH VOICE' }
+      ],
+      sourceNote: '本页依据北辰青年“有趣人类行动”公开官网对 2019 年有趣人类大会的介绍整理，属于历史项目资料展示，不代表 2026 年 7 月仍按相同形式举办或正在售票；图片来自其公开官网，仅用于本地介绍演示。',
+      sourceUrl: 'https://www.yes-go.cn/action/',
+      sourceLabel: '查看有趣人类大会公开介绍'
+    },
+    'campus-co-create': {
+      index: '04',
+      title: '校园共创项目',
+      english: 'CAMPUS CO-CREATION',
+      eyebrow: 'PROGRAM 04 · LOCAL ADAPTATION',
+      accent: '#ffe361',
+      accentSoft: '#fff0a8',
+      headline: '从校园里一个真实问题出发，把内容、社群、活动和作品串成完整项目。',
+      lead: '北辰青年公开资料长期呈现全国高校分社、线上线下联动及品牌校园项目。Emoji Team 把这套方法转译成更适合校园团队的共创路径：不只“参加过”，而是从发现问题、召集伙伴到完成公开作品，真正走完一次 0 到 1。',
+      tags: ['校园现场', '项目制实践', '内容与活动', '本地共创'],
+      hero: './assets/programs/campus-workshop.jpg',
+      heroAlt: '北辰青年校园项目中青年围坐共创讨论',
+      imageSource: 'CAMPUS FIELD · PUBLIC IMAGE',
+      metrics: [
+        { value: '0→1', label: '完整项目', note: '从问题、策划、执行，到作品与复盘。' },
+        { value: '3', label: '协作主线', note: '内容、社群与活动相互支撑，而不是各做各的。' },
+        { value: '1', label: '公开成果', note: '让每一次投入都留下可见、可复用的证据。' }
+      ],
+      sectionTitle: '共创不是把任务切碎后各自完成，<br />而是让每个人都知道：我们为什么做、怎样算做好。',
+      sectionLead: '一个校园项目可以从凌晨四点的校园、一次宿舍观察、一群人的焦虑或一个尚未被满足的需求开始。核心不是活动规模，而是团队是否真正理解现场，并把答案做成可验证的第一版。',
+      moments: [
+        { title: '观察：先去现场，再写方案', text: '访谈、走访、记录与体验，让真实的人和具体场景成为项目起点，而不是用想象替代需求。' },
+        { title: '召集：让不同能力进入同一张桌子', text: '内容、视觉、运营、技术与活动伙伴一起定义问题，也一起确认目标、边界与完成标准。' },
+        { title: '行动：用小规模第一版验证', text: '先做一场沙龙、一次校园行动、一页网页或一组内容，用真实反馈判断哪些假设成立。' },
+        { title: '沉淀：把经验变成下一次的起点', text: '公开作品、项目复盘、素材归档和方法清单，让成果不只属于当次参与者，也能被后来的人继续使用。' }
+      ],
+      gallery: [
+        { src: './assets/programs/campus-workshop.jpg', alt: '校园青年围坐讨论项目方案', title: '不同能力进入同一张桌子', meta: 'CO-CREATION TABLE' },
+        { src: './assets/programs/campus-coffee.jpg', alt: '凌晨校园行动中青年向工作人员递出咖啡', title: '从真实校园现场出发', meta: 'CAMPUS ACTION' },
+        { src: './assets/programs/more-gsvc.jpg', alt: '青年团队围绕创新项目共同讨论', title: '把想法推进成可以回应的问题', meta: 'PROJECT WORKSHOP' }
+      ],
+      sourceNote: '“校园共创项目”是 Emoji Team 根据北辰青年公开资料中的全国高校联动、校园品牌项目与行动方法所做的本地化转译，并非对北辰青年当前官方产品名称、合作关系或招募状态的确认。图片来自北辰青年公开官网，仅用于本地介绍演示。',
+      sourceUrl: 'https://www.yes-go.cn/action/',
+      sourceLabel: '查看校园行动与合作案例'
+    },
+    'more-happening': {
+      index: '05',
+      title: '更多正在发生',
+      english: 'MORE IN MOTION',
+      eyebrow: 'PROGRAM 05 · OPEN HORIZON',
+      accent: '#a798ff',
+      accentSoft: '#ded8ff',
+      headline: '从一场行动到一个青年文化生态，新的连接总会长出下一种形状。',
+      lead: '北辰青年公开页面还呈现了全国分社联动、WeekUP 行动、GSVC 创新创业大赛、品牌共创、快闪体验与多种青年议题项目。它们形式不同，却共享同一种底层逻辑：把洞察变成可参与的体验，把参与变成真实的关系与改变。',
+      tags: ['全国联动', '社会创新', '品牌共创', '持续发生'],
+      hero: './assets/programs/more-gsvc.jpg',
+      heroAlt: '青年团队围坐研究创新创业议题',
+      imageSource: 'MORE IN MOTION · PUBLIC IMAGE',
+      metrics: [
+        { value: 'ONLINE', label: '线上行动', note: '让跨城市参与拥有更低的进入门槛。' },
+        { value: 'OFFLINE', label: '线下发生', note: '把关系、体验与青年文化带回真实空间。' },
+        { value: 'TOGETHER', label: '跨界共创', note: '高校、青年组织、企业与公共议题形成新的组合。' }
+      ],
+      sectionTitle: '项目名字可以改变，媒介可以改变，<br />但“让人真正参与”始终是最重要的设计。',
+      sectionLead: '当内容不只负责传播、活动不只负责热闹、合作不只负责曝光时，一个项目才可能同时产生体验、关系、作品与长期价值。',
+      moments: [
+        { title: '全国联动：让城市彼此响应', text: '线上议题与不同城市、高校的线下行动互相呼应，让同一个问题在不同生活现场得到新的回答。' },
+        { title: '社会创新：把关注变成项目', text: '创新创业大赛与青年项目让参与者面对真实社会问题，练习研究、协作、表达与落地。' },
+        { title: '品牌共创：让合作拥有公共价值', text: '咖啡、校园招聘、情绪体验与快闪空间等案例，把品牌资源转化成青年愿意参与的内容和体验。' },
+        { title: '新的可能：给下一次发生留位置', text: '最有生命力的团队不会把过去的案例复制到底，而会持续观察当下的人，再为新的问题设计新的入口。' }
+      ],
+      gallery: [
+        { src: './assets/programs/more-emotion.jpg', alt: '品牌合作中的情绪体验馆霓虹装置', title: '让品牌空间承载真实议题', meta: 'CO-BRANDING' },
+        { src: './assets/programs/more-gsvc.jpg', alt: '青年团队围坐研究创新议题', title: '连接、研究，再把答案做出来', meta: 'TEAM IN ACTION' },
+        { src: './assets/programs/more-event.jpg', alt: 'GSVC 创新创业大赛会场', title: '让社会问题进入青年项目现场', meta: 'SOCIAL INNOVATION' }
+      ],
+      sourceNote: '本页依据北辰青年“有趣人类行动”公开官网中的全国分社、品牌合作、WeekUP 与 GSVC 等栏目整理，属于公开历史案例的编辑式概览，不代表 2026 年 7 月的实时项目清单或开放状态；图片来自其公开官网，仅用于本地介绍演示。',
+      sourceUrl: 'https://www.yes-go.cn/action/',
+      sourceLabel: '查看更多公开行动与案例'
+    }
+  };
+
+  const lifeField = document.getElementById('lifeField');
+  let lifePointerFrame = 0;
+  if (lifeField && finePointer && !prefersReducedMotion) {
+    document.addEventListener('pointermove', event => {
+      if (document.body.classList.contains('program-is-open')) return;
+      if (lifePointerFrame) return;
+      lifePointerFrame = requestAnimationFrame(() => {
+        lifePointerFrame = 0;
+        lifeField.style.setProperty('--life-x', `${event.clientX}px`);
+        lifeField.style.setProperty('--life-y', `${event.clientY}px`);
+      });
+    }, { passive: true });
+  }
+
+  const programExperience = document.getElementById('programExperience');
+  const programScroll = document.getElementById('programScroll');
+  const programPage = document.getElementById('programPage');
+  const programClose = document.getElementById('programClose');
+  const programRouteIndex = document.getElementById('programRouteIndex');
+  const programRouteName = document.getElementById('programRouteName');
+  const programReadProgress = document.getElementById('programReadProgress');
+  const programEyebrow = document.getElementById('programEyebrow');
+  const programEnglish = document.getElementById('programEnglish');
+  const programTitle = document.getElementById('programTitle');
+  const programHeadline = document.getElementById('programHeadline');
+  const programLead = document.getElementById('programLead');
+  const programTags = document.getElementById('programTags');
+  const programHeroImage = document.getElementById('programHeroImage');
+  const programImageSource = document.getElementById('programImageSource');
+  const programMetrics = document.getElementById('programMetrics');
+  const programSectionTitle = document.getElementById('programSectionTitle');
+  const programSectionLead = document.getElementById('programSectionLead');
+  const programMoments = document.getElementById('programMoments');
+  const programGallery = document.getElementById('programGallery');
+  const programSourceNote = document.getElementById('programSourceNote');
+  const programSourceLink = document.getElementById('programSourceLink');
+  const programPrevious = document.getElementById('programPrevious');
+  const programNext = document.getElementById('programNext');
+  const programPreviousName = document.getElementById('programPreviousName');
+  const programNextName = document.getElementById('programNextName');
+  const programTriggers = [...document.querySelectorAll('[data-program-route]')];
+  const baseDocumentTitle = document.title;
+  const inertTargets = [
+    document.querySelector('.site-header'),
+    document.querySelector('main'),
+    document.querySelector('.site-footer')
+  ].filter(Boolean);
+  let currentProgramKey = null;
+  let programTrigger = null;
+  let programCloseTimer = 0;
+  let programRevealObserver = null;
+  let programPointerFrame = 0;
+
+  if (!programExperience || !programScroll || !programPage) return;
+
+  function programHashKey() {
+    const match = window.location.hash.match(/^#program\/([a-z-]+)$/);
+    return match && programStories[match[1]] ? match[1] : null;
+  }
+
+  function setProgramInert(value) {
+    inertTargets.forEach(target => {
+      target.inert = value;
+      target.setAttribute('aria-hidden', value ? 'true' : 'false');
+    });
+  }
+
+  function setProgramTheme(story) {
+    programExperience.style.setProperty('--program-accent', story.accent);
+    programExperience.style.setProperty('--program-accent-soft', story.accentSoft);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', story.accent);
+  }
+
+  function renderProgramStory(key) {
+    const story = programStories[key];
+    if (!story) return;
+    currentProgramKey = key;
+    const currentIndex = programOrder.indexOf(key);
+    const previousKey = programOrder[(currentIndex - 1 + programOrder.length) % programOrder.length];
+    const nextKey = programOrder[(currentIndex + 1) % programOrder.length];
+
+    setProgramTheme(story);
+    programRouteIndex.textContent = `${story.index} / ${String(programOrder.length).padStart(2, '0')}`;
+    programRouteName.textContent = story.title;
+    programEyebrow.textContent = story.eyebrow;
+    programEnglish.textContent = story.english;
+    programTitle.textContent = story.title;
+    programHeadline.textContent = story.headline;
+    programLead.textContent = story.lead;
+    programTags.innerHTML = story.tags.map(tag => `<span>${tag}</span>`).join('');
+    programHeroImage.src = story.hero;
+    programHeroImage.alt = story.heroAlt;
+    programImageSource.textContent = story.imageSource;
+    programMetrics.innerHTML = story.metrics.map((metric, index) => `
+      <article class="program-metric${/[A-Za-z]{7,}/.test(metric.value) ? ' is-word' : ''}">
+        <span>0${index + 1} / KEY SIGNAL</span>
+        <div><strong>${metric.value}</strong><p><b>${metric.label}</b><br />${metric.note}</p></div>
+      </article>
+    `).join('');
+    programSectionTitle.innerHTML = story.sectionTitle;
+    programSectionLead.textContent = story.sectionLead;
+    programMoments.innerHTML = story.moments.map((moment, index) => `
+      <article class="program-moment" data-program-reveal>
+        <div class="program-moment-top"><span>${String(index + 1).padStart(2, '0')}</span><i>${story.index}</i></div>
+        <div><h4>${moment.title}</h4><p>${moment.text}</p></div>
+      </article>
+    `).join('');
+    programGallery.innerHTML = story.gallery.map((image, index) => `
+      <figure>
+        <img src="${image.src}" alt="${image.alt}" loading="${index ? 'lazy' : 'eager'}" />
+        <figcaption><b>${image.title}</b><span>${image.meta}</span></figcaption>
+      </figure>
+    `).join('');
+    programSourceNote.textContent = story.sourceNote;
+    programSourceLink.href = story.sourceUrl;
+    programSourceLink.innerHTML = `${story.sourceLabel} <b>↗</b>`;
+    programPrevious.dataset.programSwitch = previousKey;
+    programNext.dataset.programSwitch = nextKey;
+    programPreviousName.textContent = programStories[previousKey].title;
+    programNextName.textContent = programStories[nextKey].title;
+    document.title = `${story.title} · Emoji Team`;
+
+    programScroll.scrollTop = 0;
+    programExperience.style.setProperty('--program-progress', '0%');
+    programReadProgress.style.width = '0%';
+    bindProgramCardMotion();
+    observeProgramReveals();
+  }
+
+  function observeProgramReveals() {
+    programRevealObserver?.disconnect();
+    const revealTargets = [...programPage.querySelectorAll('[data-program-reveal]')];
+    revealTargets.forEach(target => target.classList.remove('is-revealed'));
+    if (prefersReducedMotion) {
+      revealTargets.forEach(target => target.classList.add('is-revealed'));
+      return;
+    }
+    programRevealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-revealed');
+        programRevealObserver.unobserve(entry.target);
+      });
+    }, { root: programScroll, threshold: .14, rootMargin: '0px 0px -7% 0px' });
+    revealTargets.forEach(target => programRevealObserver.observe(target));
+  }
+
+  function bindProgramCardMotion() {
+    if (!finePointer || prefersReducedMotion) return;
+    programPage.querySelectorAll('[data-program-tilt]').forEach(card => {
+      card.onpointermove = event => {
+        const rect = card.getBoundingClientRect();
+        const nx = (event.clientX - rect.left) / rect.width - .5;
+        const ny = (event.clientY - rect.top) / rect.height - .5;
+        card.style.setProperty('--tilt-x', `${ny * -4.5}deg`);
+        card.style.setProperty('--tilt-y', `${nx * 5.5}deg`);
+      };
+      card.onpointerleave = () => {
+        card.style.setProperty('--tilt-x', '0deg');
+        card.style.setProperty('--tilt-y', '0deg');
+      };
+    });
+    programPage.querySelectorAll('.program-moment').forEach(card => {
+      card.onpointermove = event => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--moment-x', `${event.clientX - rect.left}px`);
+        card.style.setProperty('--moment-y', `${event.clientY - rect.top}px`);
+      };
+    });
+  }
+
+  function updateProgramProgress() {
+    const maxScroll = Math.max(programScroll.scrollHeight - programScroll.clientHeight, 1);
+    const progress = clamp(programScroll.scrollTop / maxScroll, 0, 1);
+    const value = `${progress * 100}%`;
+    programExperience.style.setProperty('--program-progress', value);
+    programReadProgress.style.width = value;
+  }
+
+  function openProgramStory(key, options = {}) {
+    const story = programStories[key];
+    if (!story) return;
+    const { trigger = null, historyMode = 'none' } = options;
+    if (trigger) programTrigger = trigger;
+    window.clearTimeout(programCloseTimer);
+
+    if (trigger) {
+      const rect = trigger.getBoundingClientRect();
+      programExperience.style.setProperty('--program-pointer-x', `${rect.left + rect.width / 2}px`);
+      programExperience.style.setProperty('--program-pointer-y', `${rect.top + rect.height / 2}px`);
+    } else {
+      programExperience.style.setProperty('--program-pointer-x', '50%');
+      programExperience.style.setProperty('--program-pointer-y', '50%');
+    }
+
+    renderProgramStory(key);
+    document.body.classList.add('program-is-open');
+    setProgramInert(true);
+    if (programExperience.hidden) {
+      programExperience.hidden = false;
+      programExperience.classList.remove('is-closing');
+      void programExperience.offsetWidth;
+      programExperience.classList.add('is-open');
+      refreshExperienceLoop();
+      if (finePointer && siteCursor.parentElement !== programExperience) {
+        programExperience.appendChild(siteCursor);
+        document.documentElement.classList.add('program-experience-open');
+        siteCursor.classList.add('is-on-light');
+      }
+      requestAnimationFrame(() => programScroll.focus({ preventScroll: true }));
+    } else {
+      programExperience.classList.remove('is-closing');
+      programExperience.classList.add('is-open');
+    }
+
+    if (historyMode === 'push') {
+      window.history.pushState({ programOpen: true, key }, '', `#program/${key}`);
+    } else if (historyMode === 'replace') {
+      window.history.replaceState({ programOpen: true, key }, '', `#program/${key}`);
+    }
+  }
+
+  function finishProgramClose() {
+    programExperience.hidden = true;
+    programExperience.classList.remove('is-open', 'is-closing');
+    document.body.classList.remove('program-is-open');
+    refreshExperienceLoop();
+    setProgramInert(false);
+    if (finePointer && siteCursor.parentElement === programExperience) {
+      document.body.appendChild(siteCursor);
+      document.documentElement.classList.remove('program-experience-open');
+      siteCursor.classList.remove('is-on-light');
+    }
+    document.title = baseDocumentTitle;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#030407');
+    programRevealObserver?.disconnect();
+    const focusTarget = programTrigger;
+    currentProgramKey = null;
+    if (focusTarget && document.contains(focusTarget)) focusTarget.focus({ preventScroll: true });
+  }
+
+  function closeProgramStory() {
+    if (programExperience.hidden || programExperience.classList.contains('is-closing')) return;
+    programExperience.classList.remove('is-open');
+    programExperience.classList.add('is-closing');
+    programCloseTimer = window.setTimeout(finishProgramClose, prefersReducedMotion ? 20 : 480);
+  }
+
+  function requestProgramClose() {
+    if (window.history.state?.programOpen) {
+      window.history.back();
+    } else {
+      window.history.replaceState(null, '', '#recruitment');
+      closeProgramStory();
+    }
+  }
+
+  function switchProgramStory(key) {
+    if (!programStories[key]) return;
+    const exitAnimation = typeof programPage.animate === 'function'
+      ? programPage.animate(
+        [{ opacity: 1, transform: 'translateY(0)' }, { opacity: .15, transform: 'translateY(18px)' }],
+        { duration: prefersReducedMotion ? 1 : 220, easing: 'cubic-bezier(.4,0,1,1)' }
+      )
+      : null;
+    const exitFinished = exitAnimation?.finished?.catch(() => {}) || Promise.resolve();
+    exitFinished.then(() => {
+      renderProgramStory(key);
+      window.history.replaceState({ programOpen: true, key }, '', `#program/${key}`);
+      if (typeof programPage.animate === 'function') {
+        programPage.animate(
+          [{ opacity: .2, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: prefersReducedMotion ? 1 : 520, easing: 'cubic-bezier(.22,1,.36,1)' }
+        );
+      }
+    });
+  }
+
+  programTriggers.forEach(trigger => trigger.addEventListener('click', () => {
+    openProgramStory(trigger.dataset.programRoute, { trigger, historyMode: 'push' });
+  }));
+  programClose.addEventListener('click', requestProgramClose);
+  programPrevious.addEventListener('click', () => switchProgramStory(programPrevious.dataset.programSwitch));
+  programNext.addEventListener('click', () => switchProgramStory(programNext.dataset.programSwitch));
+  programScroll.addEventListener('scroll', updateProgramProgress, { passive: true });
+
+  programExperience.addEventListener('pointermove', event => {
+    if (programPointerFrame || prefersReducedMotion) return;
+    programPointerFrame = requestAnimationFrame(() => {
+      programPointerFrame = 0;
+      programExperience.style.setProperty('--program-pointer-x', `${event.clientX}px`);
+      programExperience.style.setProperty('--program-pointer-y', `${event.clientY}px`);
+    });
+  }, { passive: true });
+
+  document.addEventListener('keydown', event => {
+    if (programExperience.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      requestProgramClose();
+      return;
+    }
+    if (event.key === 'ArrowLeft' && !event.target.matches('input, textarea')) {
+      event.preventDefault();
+      switchProgramStory(programPrevious.dataset.programSwitch);
+      return;
+    }
+    if (event.key === 'ArrowRight' && !event.target.matches('input, textarea')) {
+      event.preventDefault();
+      switchProgramStory(programNext.dataset.programSwitch);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...programExperience.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden && element.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    const key = programHashKey();
+    if (key) openProgramStory(key, { historyMode: 'none' });
+    else closeProgramStory();
+  });
+
+  const initialProgramKey = programHashKey();
+  if (initialProgramKey) {
+    window.addEventListener('load', () => {
+      window.setTimeout(() => openProgramStory(initialProgramKey, { historyMode: 'none' }), prefersReducedMotion ? 0 : 500);
+    }, { once: true });
+  }
+})();

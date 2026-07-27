@@ -242,6 +242,7 @@
       this.readbackEnabled = options.readback !== false;
       this.baseWaveWidth = Number(options.waveWidth) || 0;
       this.baseFluidWidth = Number(options.fluidWidth) || 0;
+      this.sceneScale = Math.max(0.6, Math.min(1, Number(options.sceneScale) || 1));
       this.refractionStrength = Number(options.strength) || 0.16;
       this.fluidStrength = Number(options.fluidStrength) || 0.022;
       this.fluidForce = Number(options.fluidForce) || 36;
@@ -419,9 +420,11 @@
       const nextFluidWidth = this.baseFluidWidth || (width < 700 ? 128 : 224);
       const nextFluidHeight = nextFluidWidth;
       const drawingSize = this.renderer.getDrawingBufferSize(new this.THREE.Vector2());
+      const sceneWidth = Math.max(1, Math.round(drawingSize.x * this.sceneScale));
+      const sceneHeight = Math.max(1, Math.round(drawingSize.y * this.sceneScale));
 
-      if (this.sceneTarget) this.sceneTarget.setSize(drawingSize.x, drawingSize.y);
-      else this.sceneTarget = new this.THREE.WebGLRenderTarget(drawingSize.x, drawingSize.y, {
+      if (this.sceneTarget) this.sceneTarget.setSize(sceneWidth, sceneHeight);
+      else this.sceneTarget = new this.THREE.WebGLRenderTarget(sceneWidth, sceneHeight, {
         minFilter: this.THREE.LinearFilter,
         magFilter: this.THREE.LinearFilter,
         format: this.THREE.RGBAFormat,
